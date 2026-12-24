@@ -1,0 +1,65 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: risk-service
+  namespace: agentic-ops
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: risk-service
+  template:
+    metadata:
+      labels:
+        app: risk-service
+    spec:
+      containers:
+        - name: risk-service
+          image: agentic-ops-risk-service:latest
+          imagePullPolicy: IfNotPresent
+
+          command: ["uvicorn"]
+          args:
+            - "services.risk_service.main:app"
+            - "--host"
+            - "0.0.0.0"
+            - "--port"
+            - "8001"
+
+          ports:
+            - containerPort: 8001
+
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8001
+            initialDelaySeconds: 2
+            periodSeconds: 5
+
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 8001
+            initialDelaySeconds: 5
+            periodSeconds: 10
+
+          resources:
+            requests:
+              cpu: "100m"
+              memory: "128Mi"
+            limits:
+              cpu: "500m"
+              memory: "256Mi"
+
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: risk-service
+  namespace: agentic-ops
+spec:
+  selector:
+    app: risk-service
+  ports:
+    - port: 8001
+      targetPort: 8001

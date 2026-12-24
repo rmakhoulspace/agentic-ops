@@ -1,0 +1,65 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: execution-service
+  namespace: agentic-ops
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: execution-service
+  template:
+    metadata:
+      labels:
+        app: execution-service
+    spec:
+      containers:
+        - name: execution-service
+          image: agentic-ops-execution-service:latest
+          imagePullPolicy: IfNotPresent
+
+          command: ["uvicorn"]
+          args:
+            - "services.execution_service.main:app"
+            - "--host"
+            - "0.0.0.0"
+            - "--port"
+            - "8002"
+
+          ports:
+            - containerPort: 8002
+
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8002
+            initialDelaySeconds: 2
+            periodSeconds: 5
+
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 8002
+            initialDelaySeconds: 5
+            periodSeconds: 10
+
+          resources:
+            requests:
+              cpu: "100m"
+              memory: "128Mi"
+            limits:
+              cpu: "500m"
+              memory: "256Mi"
+
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: execution-service
+  namespace: agentic-ops
+spec:
+  selector:
+    app: execution-service
+  ports:
+    - port: 8002
+      targetPort: 8002

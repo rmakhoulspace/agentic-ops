@@ -1,0 +1,70 @@
+services:
+
+  order-service:
+    build: .
+    command:
+      - uvicorn
+      - services.order_service.main:app
+      - --host
+      - 0.0.0.0
+      - --port
+      - "8000"
+
+    ports:
+      - "8000:8000"
+
+    environment:
+      RISK_SERVICE_URL: http://risk-service:8001
+      EXECUTION_SERVICE_URL: http://execution-service:8002
+
+    depends_on:
+      - risk-service
+      - execution-service
+
+
+  risk-service:
+    build: .
+    command:
+      - uvicorn
+      - services.risk_service.main:app
+      - --host
+      - 0.0.0.0
+      - --port
+      - "8001"
+
+    ports:
+      - "8001:8001"
+
+
+  execution-service:
+    build: .
+    command:
+      - uvicorn
+      - services.execution_service.main:app
+      - --host
+      - 0.0.0.0
+      - --port
+      - "8002"
+
+    ports:
+      - "8002:8002"
+
+  prometheus:
+    image: prom/prometheus:latest
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./observability/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    depends_on:
+      - order-service
+      - risk-service
+      - execution-service
+
+  grafana:
+    image: grafana/grafana:latest
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./observability/grafana/provisioning:/etc/grafana/provisioning:ro
+    depends_on:
+      - prometheus

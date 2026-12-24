@@ -1,0 +1,72 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: order-service
+  namespace: agentic-ops
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: order-service
+
+  template:
+    metadata:
+      labels:
+        app: order-service
+
+    spec:
+      containers:
+        - name: order-service
+          image: agentic-ops-order-service:latest
+          imagePullPolicy: IfNotPresent
+          
+          command: ["uvicorn"]
+          args:
+            - "services.order_service.main:app"
+            - "--host"
+            - "0.0.0.0"
+            - "--port"
+            - "8000"
+
+          ports:
+            - containerPort: 8000
+
+          envFrom:
+            - configMapRef:
+                name: agentic-ops-config
+
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8000
+            initialDelaySeconds: 2
+            periodSeconds: 5
+
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 8000
+            initialDelaySeconds: 5
+            periodSeconds: 10
+
+          resources:
+            requests:
+              cpu: "100m"
+              memory: "128Mi"
+            limits:
+              cpu: "500m"
+              memory: "256Mi"
+
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: order-service
+  namespace: agentic-ops
+spec:
+  selector:
+    app: order-service
+
+  ports:
+    - port: 8000
+      targetPort: 8000
