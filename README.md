@@ -4,7 +4,7 @@ An agentic operations platform for a simulated distributed trading system, combi
 
 ## Architecture
 
-![AgenticOps Architecture](agentic-ops/AgenticOps Architecture Diagram.png)
+![AgenticOps Architecture]([agentic-ops/AgenticOps Architecture Diagram.png](https://github.com/rmakhoulspace/agentic-ops/blob/main/AgenticOps%20Architecture%20Diagram.png))
 
 ## Features
 
